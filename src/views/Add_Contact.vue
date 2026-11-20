@@ -42,7 +42,7 @@ export default {
   methods: {
     async addData() {
       try {
-        const res = await fetch("http://localhost/project_week3/php_api/add_contact.php", {
+        const res = await fetch("http://localhost/project_68709054_vue/php_api/add_contact.php", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(this.contacts)
