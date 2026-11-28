@@ -1,37 +1,45 @@
 <template>
   <div class="container mt-4">
-    <h2 class="mb-3">รายชื่อพนักงาน</h2>
-    
+    <h2 class="mb-3">รายการสินค้า</h2>
+
     <div class="mb-3">
-      <button class="btn btn-primary" @click="openAddModal">
-        Add <i class="bi bi-plus-circle"></i>
-      </button>
+      <button class="btn btn-primary" @click="openAddModal">Add+</button>
     </div>
 
     <table class="table table-bordered table-striped">
       <thead class="table-primary">
         <tr>
-          <th>ID</th>
+          <th>รหัสพนักงาน</th>
           <th>ชื่อ</th>
           <th>นามสกุล</th>
-          <th>เบอร์โทร</th>
+          <th>ที่อยู่</th>
+          <th>เบอร์โทรศัพท์</th>
+          <th>รูปภาพ</th>
           <th>ชื่อผู้ใช้</th>
           <th>แก้ไข/ลบ</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in employees" :key="item.emp_id">
+        <tr v-for="employee,item in employees" :key="employee.emp_id">
           <td>{{ item.emp_id }}</td>
-          <td>{{ item.firstName }}</td>
-          <td>{{ item.lastName }}</td>
+          <td>{{ item.first_name }}</td>
+          <td>{{ item.last_name }}</td>
+          <td>{{ item.address }}</td>
           <td>{{ item.phone }}</td>
           <td>{{ item.username }}</td>
+          <td>{{ item.address }}</td>
           <td>
-            <button class="btn btn-warning btn-sm" @click="openEditModal(item)">
+            <img
+              v-if="employee.image"
+              :src="'http://localhost/final_68709054/php_api/uploads/' + employee.image"
+              width="100"
+            />
+          </td>
+          <td>
+            <button class="btn btn-warning btn-sm me-2" @click="openEditModal(item)">
               แก้ไข
             </button>
-            |
-            <button class="btn btn-danger btn-sm" @click="deleteEmployee(item.emp_id)">
+            <button class="btn btn-danger btn-sm" @click="deleteProduct(item.emp_id)">
               ลบ
             </button>
           </td>
@@ -42,26 +50,30 @@
     <div v-if="loading" class="text-center"><p>กำลังโหลดข้อมูล...</p></div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-    <!-- ✅ Modal ใช้ทั้งเพิ่ม/แก้ไข -->
+    <!-- Modal ใช้ทั้งเพิ่ม / แก้ไข -->
     <div class="modal fade" id="editModal" tabindex="-1">
-      <div class="modal-dialog">
+      <div class="modal-dialog modal-md">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">{{ isEditMode ? "แก้ไขข้อมูลลูกค้า" : "เพิ่มลูกค้าใหม่" }}</h5>
+            <h5 class="modal-title">{{ isEditMode ? "แก้ไขสินค้า" : "เพิ่มสินค้าใหม่" }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
-            <form @submit.prevent="saveCustomer">
+            <form @submit.prevent="saveProduct">
               <div class="mb-3">
                 <label class="form-label">ชื่อ</label>
-                <input v-model="editEmployee.firstName" type="text" class="form-control" required>
+                <input v-model="editEmployee.first_name" type="text" class="form-control" required >
               </div>
               <div class="mb-3">
                 <label class="form-label">นามสกุล</label>
-                <input v-model="editEmployee.lastName" type="text" class="form-control" required>
+                <input v-model="editEmployee.last_name" type="text" class="form-control" required>
               </div>
               <div class="mb-3">
-                <label class="form-label">เบอร์โทร</label>
+                <label class="form-label">ที่อยู่</label>
+                <input v-model="editEmployee.address" type="text" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">เบอร์โทรศัพท์</label>
                 <input v-model="editEmployee.phone" type="text" class="form-control" required>
               </div>
               <div class="mb-3">
@@ -74,15 +86,37 @@
                        :required="!isEditMode"
                        placeholder="กรอกเฉพาะเมื่อเพิ่มใหม่หรือเปลี่ยนรหัสผ่าน">
               </div>
+              <div class="mb-3">
+  <label class="form-label">รูปภาพ</label>
+  <!-- ✅ required เฉพาะตอนเพิ่มสินค้า -->
+  <input
+    type="file"
+    @change="handleFileUpload"
+    class="form-control"
+    :required="!isEditMode"
+  />
+
+  <!-- แสดงรูปเดิมเฉพาะตอนแก้ไข -->
+  <div v-if="isEditMode && editForm.image">
+    <p class="mt-2">รูปเดิม:</p>
+    <img
+      :src="'http://localhost/final_68709054/php_api/uploads/' + editForm.image"
+      width="100"
+    />
+  </div>
+</div>
+
+
+
+
               <button type="submit" class="btn btn-success">
-                {{ isEditMode ? "บันทึกการแก้ไข" : "เพิ่มลูกค้า" }}
+                {{ isEditMode ? "บันทึกการแก้ไข" : "บันทึกสินค้าใหม่" }}
               </button>
             </form>
           </div>
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -90,25 +124,31 @@
 import { ref, onMounted } from "vue";
 
 export default {
-  name: "EmployeeList",
+  name: "ProductList",
   setup() {
     const employees = ref([]);
     const loading = ref(true);
     const error = ref(null);
-    const editEmployee = ref({});
-    const isEditMode = ref(false);
-    let editModal = null;
+    const isEditMode = ref(false); // ✅ เช็คโหมด
+    const editForm = ref({
+      first_name: "",
+      last_name: "",
+      address: "",
+      phone: "",
+      image: "",
+      username: "",
+      password: ""
+    });
+    const newImageFile = ref(null);
+    let modalInstance = null;
 
-    const fetchEmployee = async () => {
+    
+    // โหลดข้อมูลสินค้า
+    const fetchProducts = async () => {
       try {
-        const response = await fetch("http://localhost/project_68709054_vue/php_api/employee_crud.php");
-        const result = await response.json();
-
-        if (result.success) {
-          employees.value = result.data;
-        } else {
-          error.value = result.message;
-        }
+        const res = await fetch("http://localhost/final_68709054/php_api/employee_crud.php");
+        const data = await res.json();
+        employees.value = data.success ? data.data : [];
       } catch (err) {
         error.value = err.message;
       } finally {
@@ -116,89 +156,112 @@ export default {
       }
     };
 
-    onMounted(() => {
-      fetchEmployee();
-      const modalEl = document.getElementById("editModal");
-      editModal = new window.bootstrap.Modal(modalEl);
-    });
+// เปิด Modal สำหรับเพิ่มสินค้า
+const openAddModal = () => {
+  isEditMode.value = false;
+  editForm.value = {
+    
+    first_name: "",
+    last_name: "",
+    address: "",
+    phone: "",
+    image: "",
+    username: "",
+    password: ""
+  };
+  newImageFile.value = null;
+      
+  const modalEl = document.getElementById("editModal");
+  modalInstance = new window.bootstrap.Modal(modalEl);
+  modalInstance.show();
 
-    // ✅ เปิด Modal เพิ่มลูกค้าใหม่
-    const openAddModal = () => {
-      isEditMode.value = false;
-      editEmployee.value = {
-        firstName: "",
-        lastName: "",
-        phone: "",
-        username: "",
-        password: ""
-      };
-      editModal.show();
-    };
+  // ✅ รีเซ็ตค่า input file ให้ไม่แสดงชื่อไฟล์ค้าง
+  const fileInput = modalEl.querySelector('input[type="file"]');
+  if (fileInput) fileInput.value = "";
+ };
 
-    // ✅ เปิด Modal แก้ไขลูกค้า
-    const openEditModal = (item) => {
+// เปิด Modal สำหรับแก้ไขสินค้า
+    const openEditModal = (employee) => {
       isEditMode.value = true;
-      editEmployee.value = { ...item, password: "" };
-      editModal.show();
+      editForm.value = { ...employee };
+      newImageFile.value = null;
+      const modalEl = document.getElementById("editModal");
+      modalInstance = new window.bootstrap.Modal(modalEl);
+      modalInstance.show();
     };
 
-    // ✅ ใช้ฟังก์ชันเดียวสำหรับทั้งเพิ่ม/แก้ไข
-    const saveCustomer = async () => {
-      const url = "http://localhost/project_68709054_vue/php_api/employee_crud.php";
-      const method = isEditMode.value ? "PUT" : "POST";
+    const handleFileUpload = (event) => {
+      newImageFile.value = event.target.files[0];
+    };
+
+// ✅ ใช้ฟังก์ชันเดียวในการเพิ่ม / แก้ไข
+    const saveProduct = async () => {
+      const formData = new FormData();
+      formData.append("action", isEditMode.value ? "update" : "add");
+      if (isEditMode.value) formData.append("emp_id", editForm.value.emp_id);
+      formData.append("first_name", editForm.value.first_name);
+      formData.append("last_name", editForm.value.last_name);
+      formData.append("address", editForm.value.address);
+      formData.append("phone", editForm.value.phone);
+      formData.append("username", editForm.value.username);
+      if (newImageFile.value) formData.append("image", newImageFile.value);
 
       try {
-        const response = await fetch(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editEmployee.value)
+        const res = await fetch("http://localhost/final_68709054/php_api/employee_crud.php", {
+          method: "POST",
+          body: formData
         });
-
-        const result = await response.json();
-
-        if (result.success) {
+        const result = await res.json();
+        if (result.message) {
           alert(result.message);
-          fetchEmployee();
-          editModal.hide();
-        } else {
-          alert(result.message);
+          fetchProducts();
+          modalInstance.hide();
+        } else if (result.error) {
+          alert(result.error);
         }
       } catch (err) {
-        alert("เกิดข้อผิดพลาด: " + err.message);
+        alert(err.message);
       }
     };
 
-    // ✅ ลบลูกค้า
-    const deleteEmployee = async (id) => {
-      if (!confirm("คุณต้องการลบข้อมูลนี้ใช่หรือไม่?")) return;
+    // ลบสินค้า
+    const deleteProduct = async (id) => {
+      if (!confirm("คุณแน่ใจหรือไม่ที่จะลบสินค้านี้?")) return;
+
+      const formData = new FormData();
+      formData.append("action", "delete");
+      formData.append("emp_id", id);
+
       try {
-        const response = await fetch("http://localhost/project_68709054_vue/php_api/employee_crud.php", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ emp_id: id })
+        const res = await fetch("http://localhost/final_68709054/php_api/employee_crud.php", {
+          method: "POST",
+          body: formData
         });
-        const result = await response.json();
-        if (result.success) {
-          employee.value = employee.value.filter(c => c.emp_id !== id);
+        const result = await res.json();
+        if (result.message) {
           alert(result.message);
-        } else {
-          alert(result.message);
+          employees.value = employees.value.filter((p) => p.emp_id !== id);
+        } else if (result.error) {
+          alert(result.error);
         }
       } catch (err) {
-        alert("เกิดข้อผิดพลาด: " + err.message);
+        alert(err.message);
       }
     };
+
+    onMounted(fetchProducts);
 
     return {
       employees,
       loading,
       error,
-      editEmployee,
+      editForm,
       isEditMode,
       openAddModal,
       openEditModal,
-      saveCustomer,
-      deleteEmployee
+      handleFileUpload,
+      saveProduct,
+      deleteProduct
     };
   }
 };

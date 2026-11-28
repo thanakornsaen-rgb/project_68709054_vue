@@ -1,125 +1,121 @@
 <?php
+
 include 'condb.php';
-header("Content-Type: application/json; charset=UTF-8");
 
-try {
-    $method = $_SERVER['REQUEST_METHOD'];
+$action = $_POST['action'] ?? null;
 
-    // ✅ ดึงข้อมูลลูกค้าทั้งหมด
-    if ($method === "GET") {
-        $stmt = $conn->prepare("SELECT * FROM employee ORDER BY emp_id DESC");
-        $stmt->execute();
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(["success" => true, "data" => $result]);
-    }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action) {
+    // เพิ่ม / แก้ไข / ลบ
+    switch($action) {
 
-    // ✅ เพิ่มข้อมูลลูกค้า
-    elseif ($method === "POST") {
-        // ตรวจสอบว่าข้อมูลมาจาก JSON หรือ form-data
-        $contentType = $_SERVER["CONTENT_TYPE"] ?? '';
+        case 'add':
+            $first_name = $_POST['first_name'];
+            $last_name = $_POST['last_name'];
+            $address = $_POST['address'];
+            $phone = $_POST['phone'];
+            $stock = $_POST['stock'];
 
-        if (stripos($contentType, "application/json") !== false) {
-            $data = json_decode(file_get_contents("php://input"), true);
-        } else {
-            $data = $_POST;
-        }
+            // อัพโหลดไฟล์รูป
+            $filename = null;
+            if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
+                $targetDir = "uploads/";
+                if (!is_dir($targetDir)) {
+                    mkdir($targetDir, 0777, true);
+                }
+                $filename = time() . '_' . basename($_FILES['image']['name']);
+                $targetFile = $targetDir . $filename;
+                move_uploaded_file($_FILES['image']['tmp_name'], $targetFile);
+            }
 
-        // ตรวจสอบค่าว่าง
-        if (empty($data["firstName"]) || empty($data["lastName"]) || empty($data["phone"]) || empty($data["username"]) || empty($data["password"])) {
-            echo json_encode(["success" => false, "message" => "กรุณากรอกข้อมูลให้ครบ"]);
-            exit;
-        }
+            $sql = "INSERT INTO employees (first_name, last_name, address, phone, image, username, password)
+                    VALUES (:first_name, :last_name, :address, :phone, :image, :username, :password)";
+            $stmt = $conn->prepare($sql);
+            $stmt->bindParam(':first_name', $first_name);
+            $stmt->bindParam(':last_name', $last_name);
+            $stmt->bindParam(':address', $address);
+            $stmt->bindParam(':phone', $phone);
+            $stmt->bindParam(':image', $filename);
+            $stmt->bindParam(':username', $username);
+            $stmt->bindParam(":password", $password_hash);
 
-        // เข้ารหัสรหัสผ่าน
-        $password_hash = password_hash($data["password"], PASSWORD_BCRYPT);
 
-        // เพิ่มข้อมูลลูกค้า
-        $stmt = $conn->prepare("INSERT INTO employee (firstName, lastName, phone, username, password)
-                                VALUES (:firstName, :lastName, :phone, :username, :password)");
+            if ($stmt->execute()) {
+                echo json_encode(["message" => "เพิ่มสินค้าสำเร็จ"]);
+            } else {
+                echo json_encode(["error" => "เพิ่มสินค้าล้มเหลว"]);
+            }
+            break;
 
-        $stmt->bindParam(":firstName", $data["firstName"]);
-        $stmt->bindParam(":lastName", $data["lastName"]);
-        $stmt->bindParam(":phone", $data["phone"]);
-        $stmt->bindParam(":username", $data["username"]);
-        $stmt->bindParam(":password", $password_hash);
+        case 'update':
+            $emp_id = $_POST['emp_id'];
+            $first_name = $_POST['first_name'];
+            $last_name = $_POST['last_name'];
+            $address = $_POST['address'];
+            $username = $_POST['username'];
+     
 
-        if ($stmt->execute()) {
-            echo json_encode(["success" => true, "message" => "เพิ่มข้อมูลลูกค้าเรียบร้อย"]);
-        } else {
-            echo json_encode(["success" => false, "message" => "ไม่สามารถเพิ่มข้อมูลลูกค้าได้"]);
-        }
-    }
+            // อัพโหลดไฟล์รูป
+            if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
+                $targetDir = "uploads/";
+                $filename = time() . '_' . basename($_FILES['image']['name']);
+                $targetFile = $targetDir . $filename;
+                move_uploaded_file($_FILES['image']['tmp_name'], $targetFile);
+                $imageSQL = ", image = :image";
+            } else {
+                $imageSQL = "";
+            }
 
-    // ✅ แก้ไขข้อมูล
-    elseif ($method === "PUT") {
-        $data = json_decode(file_get_contents("php://input"), true);
-
-        if (!isset($data["emp_id"])) {
-            echo json_encode(["success" => false, "message" => "ไม่พบค่า emp_id"]);
-            exit;
-        }
-
-        $emp_id = intval($data["emp_id"]);
-
-        if (!empty($data["password"])) {
-            $password_hash = password_hash($data["password"], PASSWORD_BCRYPT);
-            $sql = "UPDATE employee
-                    SET firstName = :firstName, 
-                        lastName = :lastName, 
-                        phone = :phone, 
+            $sql = "UPDATE employees SET 
+                        first_name = :first_name,
+                        last_name = :last_name,
+                        address = :address,
+                        phone  = :phone,
                         username = :username,
                         password = :password
-                    WHERE emp_id = :id";
-        } else {
-            $sql = "UPDATE employee 
-                    SET firstName = :firstName, 
-                        lastName = :lastName, 
-                        phone = :phone, 
-                        username = :username
-                    WHERE emp_id = :id";
-        }
+                        $imageSQL
+                    WHERE emp_id = :emp_id";
+            $stmt = $conn->prepare($sql);
 
-        $stmt = $conn->prepare($sql);
-        $stmt->bindParam(":firstName", $data["firstName"]);
-        $stmt->bindParam(":lastName", $data["lastName"]);
-        $stmt->bindParam(":phone", $data["phone"]);
-        $stmt->bindParam(":username", $data["username"]);
-        if (!empty($data["password"])) {
+            $stmt->bindParam(':first_name', $first_name);
+            $stmt->bindParam(':last_name', $last_name);
+            $stmt->bindParam(':address', $address);
+            $stmt->bindParam(':phone', $phone);
+            $stmt->bindParam(':username', $username);
             $stmt->bindParam(":password", $password_hash);
-        }
-        $stmt->bindParam(":id", $emp_id, PDO::PARAM_INT);
+            $stmt->bindParam(':emp_id', $emp_id);
+            if (isset($filename)) $stmt->bindParam(':image', $filename);
 
-        if ($stmt->execute()) {
-            echo json_encode(["success" => true, "message" => "แก้ไขข้อมูลเรียบร้อย"]);
-        } else {
-            echo json_encode(["success" => false, "message" => "ไม่สามารถแก้ไขข้อมูลได้"]);
-        }
+            if ($stmt->execute()) {
+                echo json_encode(["message" => "แก้ไขสินค้าสำเร็จ"]);
+            } else {
+                echo json_encode(["error" => "แก้ไขสินค้าล้มเหลว"]);
+            }
+            break;
+
+        case 'delete':
+            $emp_id = $_POST['emp_id'];
+            $stmt = $conn->prepare("DELETE FROM employees WHERE emp_id = :emp_id");
+            $stmt->bindParam(':emp_id', $emp_id);
+            if ($stmt->execute()) {
+                echo json_encode(["message" => "ลบสินค้าสำเร็จ"]);
+            } else {
+                echo json_encode(["error" => "ลบสินค้าล้มเหลว"]);
+            }
+            break;
+
+        default:
+            echo json_encode(["error" => "Action ไม่ถูกต้อง"]);
+            break;
     }
 
-    // ✅ ลบข้อมูล
-    elseif ($method === "DELETE") {
-        $data = json_decode(file_get_contents("php://input"), true);
-
-        if (!isset($data["emp_id"])) {
-            echo json_encode(["success" => false, "message" => "ไม่พบค่า emp_id"]);
-            exit;
-        }
-
-        $stmt = $conn->prepare("DELETE FROM employee WHERE emp_id = :id");
-        $stmt->bindParam(":id", $data["emp_id"], PDO::PARAM_INT);
-
-        if ($stmt->execute()) {
-            echo json_encode(["success" => true, "message" => "ลบข้อมูลเรียบร้อย"]);
-        } else {
-            echo json_encode(["success" => false, "message" => "ไม่สามารถลบข้อมูลได้"]);
-        }
+} else {
+    // GET: ดึงข้อมูลสินค้า
+    $stmt = $conn->prepare("SELECT * FROM employees ORDER BY emp_id DESC");
+    if ($stmt->execute()) {
+        $employees = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode(["success" => true, "data" => $employees]);
+    } else {
+        echo json_encode(["success" => false, "data" => []]);
     }
-
-    else {
-        echo json_encode(["success" => false, "message" => "Method ไม่ถูกต้อง"]);
-    }
-
-} catch (Exception $e) {
-    echo json_encode(["success" => false, "message" => $e->getMessage()]);
 }
 ?>

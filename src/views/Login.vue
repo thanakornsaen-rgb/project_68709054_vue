@@ -108,7 +108,7 @@ export default {
 
                 // เรียก PHP API ด้วย Fetch API
                 const response = await fetch(
-                    "http://localhost/project_68709054_vue/php_api/login.php",
+                    "http://localhost/final_68709054/php_api/login.php",
                     {
                         method: "POST",
 

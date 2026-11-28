@@ -87,7 +87,7 @@
   <div v-if="isEditMode && editForm.image">
     <p class="mt-2">รูปเดิม:</p>
     <img
-      :src="'http://localhost/project_68709054_vue/php_api/uploads/' + editForm.image"
+      :src="'http://localhost/final_68709054/php_api/uploads/' + editForm.image"
       width="100"
     />
   </div>
@@ -131,7 +131,7 @@ export default {
     // โหลดข้อมูลสินค้า
     const fetchProducts = async () => {
       try {
-        const res = await fetch("http://localhost/project_68709054_vue/php_api/api_product.php");
+        const res = await fetch("http://localhost/final_68709054/php_api/api_product.php");
         const data = await res.json();
         products.value = data.success ? data.data : [];
       } catch (err) {

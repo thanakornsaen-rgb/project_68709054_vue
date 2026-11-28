@@ -15,7 +15,7 @@ if (!$username || !$password) {
 }
 
 try {
-    $stmt = $conn->prepare("SELECT * FROM employee WHERE username = :username");
+    $stmt = $conn->prepare("SELECT * FROM employees WHERE username = :username");
     $stmt->bindParam(":username", $username);
     $stmt->execute();
 

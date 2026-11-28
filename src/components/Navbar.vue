@@ -25,36 +25,14 @@
             <li><a class="dropdown-item" href="/asset">Asset</a></li>
           </ul>
         </li>
-          <li class="nav-item">
-            <router-link class="nav-link" to="/customer_crud">Customer_crud</router-link>
-          </li>
-           <li class="nav-item">
-            <router-link class="nav-link" to="/customer">Customer</router-link>
-          </li>
-          <li class="nav-item dropdown"></li>
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Contact
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="/contact">Contact</a></li>
-            <li><a class="dropdown-item" href="/contact_crud">Contact_crud</a></li>
-            </ul>
-         <li class="nav-item dropdown"></li>
+
+         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             Employee
           </a>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="/employee">employee</a></li>
             <li><a class="dropdown-item" href="/employee_crud">employee_crud</a></li>
-          </ul>
-          <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Register
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="/#">Register</a></li>
-            <li><a class="dropdown-item" href="/login">Login</a></li>
-            <li><a class="dropdown-item" href="/#">contact_curd</a></li>
           </ul>
         </li>
 
